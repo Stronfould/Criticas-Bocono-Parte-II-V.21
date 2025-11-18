@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRÍTICAS BOCONO PARTE II</title>
+    
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #333333;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #aaaaaa;
+            font-size: 1rem;
+        }
+        
+        .message-form {
+            background-color: #111111;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border: 1px solid #333333;
+        }
+        
+        textarea {
+            width: 100%;
+            background-color: #222222;
+            color: #ffffff;
+            border: 1px solid #444444;
+            border-radius: 4px;
+            padding: 12px;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 100px;
+            font-family: Arial, sans-serif;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #666666;
+        }
+        
+        button {
+            background-color: #333333;
+            color: #ffffff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 1rem;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #555555;
+        }
+        
+        button:disabled {
+            background-color: #222222;
+            color: #666666;
+            cursor: not-allowed;
+        }
+        
+        .messages {
+            margin-top: 30px;
+        }
+        
+        .message {
+            background-color: #111111;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #333333;
+        }
+        
+        .message-content {
+            margin-bottom: 15px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+        
+        .message-meta {
+            font-size: 0.85rem;
+            color: #888888;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .reply-btn {
+            background: none;
+            border: none;
+            color: #aaaaaa;
+            cursor: pointer;
+            font-size: 0.85rem;
+            padding: 5px 10px;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+        
+        .reply-btn:hover {
+            color: #ffffff;
+            background-color: #333333;
+        }
+        
+        .replies {
+            margin-left: 25px;
+            margin-top: 15px;
+            border-left: 3px solid #333333;
+            padding-left: 20px;
+        }
+        
+        .reply-form {
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .reply-form.active {
+            display: block;
+        }
+        
+        .reply-input {
+            width: 100%;
+            background-color: #222222;
+            color: #ffffff;
+            border: 1px solid #444444;
+            border-radius: 4px;
+            padding: 10px;
+            font-size: 0.95rem;
+            resize: vertical;
+            min-height: 80px;
+            font-family: Arial, sans-serif;
+        }
+        
+        .reply-submit {
+            background-color: #333333;
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #333333;
+            color: #ffffff;
+            padding: 12px 24px;
+            border-radius: 4px;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        
+        .notification.show {
+            display: block;
+            animation: fadeInOut 3s ease-in-out;
+        }
+        
+        .notification.error {
+            background-color: #552222;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #888888;
+            padding: 40px 20px;
+            font-size: 1.1rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #666666;
+            padding: 40px 20px;
+            font-style: italic;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(-10px); }
+            10% { opacity: 1; transform: translateY(0); }
+            90% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+        
+        /* Responsive */
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .message {
+                padding: 15px;
+            }
+            
+            .replies {
+                margin-left: 15px;
+                padding-left: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CRÍTICAS BOCONO PARTE II</h1>
+            <p class="subtitle">Comparte tus opiniones de forma anónima</p>
+        </header>
+        
+        <div class="message-form">
+            <textarea id="messageInput" placeholder="Escribe tu crítica o mensaje anónimo aquí..."></textarea>
+            <button id="submitMessage">Publicar Crítica</button>
+        </div>
+        
+        <div class="messages" id="messagesContainer">
+            <div class="loading" id="loadingMessages">
+                Cargando críticas...
+            </div>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // 🔥 CONFIGURACIÓN FIREBASE - TUS DATOS NUEVOS
+        const firebaseConfig = {
+            apiKey: "AIzaSyASLslRXpLLkLmdTwl6VAbKjGdGeJpa6_I",
+            authDomain: "criticas-bocono-parte-ii.firebaseapp.com",
+            projectId: "criticas-bocono-parte-ii",
+            storageBucket: "criticas-bocono-parte-ii.firebasestorage.app",
+            messagingSenderId: "55011374986",
+            appId: "1:55011374986:web:8d5c11f5bb863bcb6a7a73"
+        };
+
+        // Inicializar Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Mostrar notificación
+        function showNotification(text, isError = false) {
+            const notification = document.getElementById('notification');
+            notification.textContent = text;
+            notification.className = 'notification' + (isError ? ' error' : '');
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Función para escapar HTML (seguridad)
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Formatear fecha
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            
+            // Si es menos de 1 minuto
+            if (diff < 60000) return 'Ahora mismo';
+            
+            // Si es menos de 1 hora
+            if (diff < 3600000) return `Hace ${Math.floor(diff / 60000)} min`;
+            
+            // Si es hoy
+            if (date.toDateString() === now.toDateString()) {
+                return `Hoy ${date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+            }
+            
+            // Si es ayer
+            const yesterday = new Date(now);
+            yesterday.setDate(yesterday.getDate() - 1);
+            if (date.toDateString() === yesterday.toDateString()) {
+                return `Ayer ${date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+            }
+            
+            // Más de un día
+            return date.toLocaleDateString('es-ES') + ' ' + date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Renderizar mensajes
+        function renderMessages(messages) {
+            const container = document.getElementById('messagesContainer');
+            
+            if (messages.length === 0) {
+                container.innerHTML = '<div class="empty-state">No hay críticas aún. ¡Sé el primero en publicar!</div>';
+                return;
+            }
+            
+            // Ordenar mensajes por fecha (más recientes primero)
+            const sortedMessages = [...messages].sort((a, b) => b.timestamp - a.timestamp);
+            
+            container.innerHTML = sortedMessages.map(message => {
+                return `
+                    <div class="message" data-id="${message.id}">
+                        <div class="message-content">${escapeHtml(message.content)}</div>
+                        <div class="message-meta">
+                            <span>Anónimo • ${formatDate(message.timestamp)}</span>
+                            <button class="reply-btn" onclick="toggleReplyForm('${message.id}')">Responder</button>
+                        </div>
+                        <div class="reply-form" id="replyForm-${message.id}">
+                            <textarea class="reply-input" placeholder="Escribe tu respuesta..." id="replyInput-${message.id}"></textarea>
+                            <button class="reply-submit" onclick="submitReply('${message.id}')">Enviar Respuesta</button>
+                        </div>
+                        <div class="replies" id="replies-${message.id}">
+                            ${renderReplies(message.replies || [])}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Renderizar respuestas
+        function renderReplies(replies) {
+            if (replies.length === 0) return '';
+            
+            // Ordenar respuestas por fecha (más antiguas primero)
+            const sortedReplies = [...replies].sort((a, b) => a.timestamp - b.timestamp);
+            
+            return sortedReplies.map(reply => {
+                return `
+                    <div class="message">
+                        <div class="message-content">${escapeHtml(reply.content)}</div>
+                        <div class="message-meta">
+                            <span>Anónimo • ${formatDate(reply.timestamp)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Escuchar mensajes en tiempo real
+        function listenToMessages() {
+            return db.collection('messages')
+                .orderBy('timestamp', 'desc')
+                .onSnapshot(snapshot => {
+                    const loadingElement = document.getElementById('loadingMessages');
+                    if (loadingElement) loadingElement.remove();
+                    
+                    const messages = [];
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        messages.push({
+                            id: doc.id,
+                            content: data.content || '',
+                            timestamp: data.timestamp?.toDate().getTime() || Date.now(),
+                            replies: data.replies || []
+                        });
+                    });
+                    
+                    renderMessages(messages);
+                }, error => {
+                    console.error('Error cargando mensajes:', error);
+                    showNotification('Error cargando las críticas', true);
+                });
+        }
+
+        // Enviar nuevo mensaje
+        document.getElementById('submitMessage').addEventListener('click', async function() {
+            const messageInput = document.getElementById('messageInput');
+            const content = messageInput.value.trim();
+            
+            if (content === '') {
+                showNotification('Por favor, escribe un mensaje', true);
+                return;
+            }
+            
+            if (content.length > 1000) {
+                showNotification('El mensaje es muy largo (máximo 1000 caracteres)', true);
+                return;
+            }
+            
+            const button = this;
+            const originalText = button.textContent;
+            
+            button.disabled = true;
+            button.textContent = 'Publicando...';
+            
+            try {
+                await db.collection('messages').add({
+                    content: content,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    replies: []
+                });
+                
+                messageInput.value = '';
+                showNotification('Crítica publicada correctamente');
+                
+            } catch (error) {
+                console.error('Error publicando mensaje:', error);
+                showNotification('Error al publicar la crítica', true);
+            } finally {
+                button.disabled = false;
+                button.textContent = originalText;
+            }
+        });
+
+        // Alternar formulario de respuesta
+        function toggleReplyForm(messageId) {
+            const replyForm = document.getElementById(`replyForm-${messageId}`);
+            replyForm.classList.toggle('active');
+            
+            // Enfocar el textarea cuando se abre
+            if (replyForm.classList.contains('active')) {
+                setTimeout(() => {
+                    const replyInput = document.getElementById(`replyInput-${messageId}`);
+                    if (replyInput) replyInput.focus();
+                }, 100);
+            }
+        }
+
+        // Enviar respuesta
+        async function submitReply(messageId) {
+            const replyInput = document.getElementById(`replyInput-${messageId}`);
+            const content = replyInput.value.trim();
+            
+            if (content === '') {
+                showNotification('Por favor, escribe una respuesta', true);
+                return;
+            }
+            
+            if (content.length > 500) {
+                showNotification('La respuesta es muy larga (máximo 500 caracteres)', true);
+                return;
+            }
+            
+            try {
+                const messageRef = db.collection('messages').doc(messageId);
+                const messageDoc = await messageRef.get();
+                
+                if (!messageDoc.exists) {
+                    showNotification('El mensaje no existe', true);
+                    return;
+                }
+                
+                const currentReplies = messageDoc.data().replies || [];
+                const newReply = {
+                    content: content,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                
+                await messageRef.update({
+                    replies: [...currentReplies, newReply]
+                });
+                
+                replyInput.value = '';
+                showNotification('Respuesta enviada correctamente');
+                
+                // Cerrar el formulario de respuesta
+                toggleReplyForm(messageId);
+                
+            } catch (error) {
+                console.error('Error enviando respuesta:', error);
+                showNotification('Error al enviar la respuesta', true);
+            }
+        }
+
+        // Permitir enviar mensaje con Ctrl+Enter
+        document.getElementById('messageInput').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                document.getElementById('submitMessage').click();
+            }
+        });
+
+        // Inicializar cuando la página cargue
+        document.addEventListener('DOMContentLoaded', function() {
+            listenToMessages();
+            
+            // Mostrar mensaje de bienvenida
+            setTimeout(() => {
+                showNotification('Bienvenido a Críticas Bocono Parte II');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
